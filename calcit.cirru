@@ -10,6 +10,11 @@
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
+        'alert-state-op $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn alert-state-op (cursor state)
+            app.schema/Op :states cursor $ decode-map-as state $ Map respo.schema/CoordKey Dynamic
+          :examples $ []
+          :schema $ quote $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> app.schema/Op) (:open :decode)
         'base-rule $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def base-rule
             repeat (pow 2 9) 0
@@ -39,12 +44,14 @@
                 filter-size $ :filter-size filter-size-raw
                 has-center? $ :has-center? filter-size-raw
                 code-array $ :code-array store
-                alert-plugin $ use-alert (>> states :alert)
+                alert-plugin $ use-alert-with (>> states :alert)
                   {} (:text nil)
                     :card-class $ str-spaced css/font-code style-binary-preview
-                prompt-plugin $ use-prompt (>> states :prompt)
+                  , alert-state-op
+                prompt-plugin $ use-prompt-with (>> states :prompt)
                   {} (:text "|Paste hex code here") (:multiline? true)
                     :input-style $ {} $ :font-family ui/font-code
+                  , alert-state-op
               div
                 {} $ :class-name $ str-spaced css/global css/fullscreen css/column
                 div
@@ -277,7 +284,7 @@
             app.updater :refer $ count-bits
             |../lib/hex.mjs :refer $ binary-to-hex hex-to-binary
             app.util :refer $ copy! highlight-node!
-            respo-alerts.core :refer $ use-alert use-prompt use-confirm
+            respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry (:doc |)
@@ -486,7 +493,7 @@
                 {}
               assoc store :code-array $ checked-codes $ :code-array store
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
         'decode-view-op $ %{} 'CodeEntry
           :doc "|Alerts 0.14.3 can still emit anonymous :states from close callbacks."
           :code $ quote $ defn decode-view-op (raw)
@@ -502,13 +509,15 @@
                   _ $ raise $ str "|Unknown Life Patterns operation: " raw
               raise $ str "|Unknown Life Patterns operation: " raw
           :examples $ []
-          :schema $ quote $ Fn Input (-> Op) (:generics Input)
+          :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
         'read-filter $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-filter (raw)
             FilterState :filter-size
               match (get raw :filter-size)
                 (:some value)
-                  if (number? value) (Some value) None
+                  match (try-decode-map-as value 'Number)
+                    (:ok number) (Some number)
+                    (:err _) None
                 (:none) None
               , :has-center? $ match (get raw :has-center?)
                 (:some value) (decode-map-as value 'Bool)
@@ -517,8 +526,10 @@
           :schema $ quote $ Fn (Map Tag V) (-> FilterState) (:generics V)
         'read-state-map $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-state-map (raw)
-            if (nil? raw) ({})
-              decode-map-as raw $ Map Tag Dynamic
+            match (nil->option raw)
+              (:none) ({})
+              (:some value)
+                decode-map-as value $ Map Tag Dynamic
           :examples $ []
           :schema $ quote $ Fn Input
             -> $ Map Tag Dynamic
