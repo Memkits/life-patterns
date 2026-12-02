@@ -385,7 +385,7 @@
           :examples $ []
           :schema $ quote $ Fn
             Fn respo.dom/DomElement respo.schema/Component
-              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Fn schema/Op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :js-ffi :state
             -> Unit
