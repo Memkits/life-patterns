@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@calcit/procs": "0.58.2"
+    "@calcit/procs": "0.60.1"
   },
   "devDependencies": {
     "vite": "8.3.1"
@@ -11,6 +11,6 @@
     "dev": "yarn compile && vite",
     "release": "yarn build"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "packageManager": "yarn@4.18.0"
 }
