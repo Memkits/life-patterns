@@ -8,7 +8,7 @@ Demo http://repo.memkits.org/life-patterns/
 
 ### Usages
 
-Use formal Calcit/procs **0.60.1**, Node.js 24 and Yarn 4.18.0 with `calcit.cirru`
+Use formal Calcit/procs **0.61.0**, Node.js 24 and Yarn 4.18.0 with `calcit.cirru`
 and `deps.cirru`. Formal dependencies are Respo 0.20.5, Reel 0.11.16, Alerts 0.14.18, UI 0.16.11, JS-FFI 0.2.31, and transitive Router 0.12.23. Run `caps --strict --ci`, `yarn install --immutable`, then `yarn dev`
 or `yarn build`. Development compiles once before starting Vite. Run
 `calcit calcit.cirru js -w` in another terminal for live Calcit edits; no process
