@@ -96,7 +96,12 @@
                             , &unit
                         a $ {} (:inner-text "|Open game!") (:class-name css/link)
                           :style $ {}
-                          :on-click $ fn (e d!) (open-game! rule-hex)
+                          :on-click $ fn (e d!)
+                            hint-fn $ Fn respo.schema/RespoEvent
+                              Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
+                              -> Unit
+                              :features :js-ffi :state
+                            open-game! rule-hex
                 div
                   {} $ :style $ .merge ui/row-middle
                     {} $ :padding "|4 8px"
@@ -108,10 +113,18 @@
                   space-x 32
                   button $ {} (:style ui/button) (:inner-text "|Select All")
                     :on-click $ fn (e d!)
+                      hint-fn $ Fn respo.schema/RespoEvent
+                        Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
+                        -> Unit
+                        :features :js-ffi :state
                       d! $ app.schema/Op :select filter-size has-center?
                   space-x 16
                   button $ {} (:style ui/button) (:inner-text |Uncheck)
                     :on-click $ fn (e d!)
+                      hint-fn $ Fn respo.schema/RespoEvent
+                        Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
+                        -> Unit
+                        :features :js-ffi :state
                       d! $ app.schema/Op :unselect filter-size has-center?
                 div
                   {} $ :style $ .merge ui/expand
@@ -228,6 +241,10 @@
                   :width 39
                   :height 39
                 :on-click $ fn (e d!)
+                  hint-fn $ Fn respo.schema/RespoEvent
+                    Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
+                    -> Unit
+                    :features :js-ffi :state
                   d! $ app.schema/Op :toggle idx
               , & $ -> (range 9)
                 map $ fn (n-pos)
