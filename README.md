@@ -14,8 +14,10 @@ or `yarn build`. Development compiles once before starting Vite. Run
 `calcit calcit.cirru js -w` in another terminal for live Calcit edits; no process
 manager dependency is needed. Bit selection/counting now uses native Calcit operations.
 
+规则卡片、全选、取消和打开游戏的事件回调已补充现有类型合同，规则与存档格式保持；本次仍使用 0.61.0，0.62 迁移仍受开放状态与旧依赖阻塞。
+
 CI keeps canonical formatting, all-definition/public contracts, focused native regressions and real builds.
-Released COS action v1.2.0 internally checks HTML references and verifies the public frontend files; there is no
+Released COS action v1.3.0 internally checks HTML references and verifies the public frontend files; there is no
 independent upload checker or repeated migration diagnostic suite. Production
 assets use `https://cos-sh.tiye.me/Memkits/life-patterns/`; preview paths are
 isolated by PR, run and attempt. Original server sync paths remain unchanged.
