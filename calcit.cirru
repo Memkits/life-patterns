@@ -23,7 +23,7 @@
         'binary-to-hex-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn binary-to-hex-text (text)
             let
-                convert $ js-cast binary-to-hex $ Fn String (-> String) (:features :js-ffi)
+                convert $ js-cast binary_to_hex $ Fn String (-> String) (:features :js-ffi)
               convert text
           :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
@@ -272,7 +272,7 @@
         'hex-to-rule-bits $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn hex-to-rule-bits (text)
             let
-                convert $ js-cast hex-to-binary $ Fn String (-> String) (:features :js-ffi)
+                convert $ js-cast hex_to_binary $ Fn String (-> String) (:features :js-ffi)
               -> (convert text) (.split |)
                 .map $ fn (digit) (= digit |1)
           :examples $ []
@@ -301,9 +301,9 @@
             app.config :refer $ dev?
             respo.comp.inspect :refer $ comp-inspect
             app.updater :refer $ count-bits
-            |../lib/hex.mjs :refer $ binary-to-hex hex-to-binary
             app.util :refer $ copy! highlight-node!
             respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
+            |../lib/hex.mjs :refer $ binary_to_hex hex_to_binary
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry (:doc |)
@@ -429,7 +429,7 @@
                   (:err _)
                     let
                         parse-json $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
-                        extract $ js-cast extract-cirru-edn $ Fn JsObject (-> JsObject) (:features :js-ffi)
+                        extract $ js-cast extract_cirru_edn $ Fn JsObject (-> JsObject) (:features :js-ffi)
                       dispatch! $ schema/Op :hydrate-storage $ schema/decode-store
                         extract $ parse-json raw
                 reset! *storage-error? false
@@ -456,8 +456,8 @@
             reel.typed :as typed
             js-ffi.browser :as browser
             js-ffi.shared :as host
-            |@calcit/procs :refer $ to-cirru-edn extract-cirru-edn
             respo.memo :refer $ with-memo-frame
+            |@calcit/procs :refer $ extract_cirru_edn
     'app.schema $ %{} 'FileEntry
       :defs $ {}
         'FilterEdit $ %{} 'CodeEntry (:doc |)
