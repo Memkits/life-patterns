@@ -12,9 +12,9 @@
       :defs $ {}
         'alert-state-op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn alert-state-op (cursor state)
-            app.schema/Op :states cursor $ decode-map-as state $ Map respo.schema/CoordKey Dynamic
+            app.schema/Op :states cursor $ decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
           :examples $ []
-          :schema $ quote $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> app.schema/Op) (:open :decode)
+          :schema $ quote $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> app.schema/Op) (:open :decode)
         'base-rule $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def base-rule
             repeat (pow 2 9) 0
@@ -22,7 +22,9 @@
           :schema $ quote $ List Number
         'binary-to-hex-text $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn binary-to-hex-text (text)
-            js-ffi.contract/expect-string |binary-to-hex-text $ binary-to-hex text
+            let
+                convert $ js-cast binary_to_hex $ Fn String (-> String) (:features :js-ffi)
+              convert text
           :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'calc-code-idx $ %{} 'CodeEntry (:doc |)
@@ -269,10 +271,10 @@
           :schema $ quote $ Fn (List Bool) (-> String)
         'hex-to-rule-bits $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn hex-to-rule-bits (text)
-            ->
-              js-ffi.contract/expect-string |hex-to-binary-text $ hex-to-binary text
-              .split |
-              .map $ fn (digit) (= digit |1)
+            let
+                convert $ js-cast hex_to_binary $ Fn String (-> String) (:features :js-ffi)
+              -> (convert text) (.split |)
+                .map $ fn (digit) (= digit |1)
           :examples $ []
           :schema $ quote $ Fn String
             -> $ List Bool
@@ -299,9 +301,9 @@
             app.config :refer $ dev?
             respo.comp.inspect :refer $ comp-inspect
             app.updater :refer $ count-bits
-            |../lib/hex.mjs :refer $ binary-to-hex hex-to-binary
             app.util :refer $ copy! highlight-node!
             respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
+            |../lib/hex.mjs :refer $ binary_to_hex hex_to_binary
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry (:doc |)
@@ -346,7 +348,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             if ssr? $ render-app! realize-ssr!
             render-app! $ fn (t c d) (render! t c d)
             add-watch! *reel :changes $ fn (_reel _previous)
@@ -379,8 +381,7 @@
             when (not @*storage-error?)
               browser/storage-set!
                 .unwrap-or (get config/site :storage-key) |life-patterns
-                js-ffi.contract/expect-string "|Stored rule JSON" $ js/JSON.stringify $ to-cirru-edn
-                  &struct:to-map $ :store @*reel
+                format-cirru-edn $ :store @*reel
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
@@ -422,8 +423,15 @@
           :code $ quote $ defn restore-storage! (raw)
             try
               do
-                dispatch! $ schema/Op :hydrate-storage $ schema/decode-store
-                  extract-cirru-edn $ js/JSON.parse raw
+                match (try-parse-cirru-edn-as raw schema/Store)
+                  (:ok store)
+                    dispatch! $ schema/Op :hydrate-storage $ schema/decode-store store
+                  (:err _)
+                    let
+                        parse-json $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
+                        extract $ js-cast extract_cirru_edn $ Fn JsObject (-> JsObject) (:features :js-ffi)
+                      dispatch! $ schema/Op :hydrate-storage $ schema/decode-store
+                        extract $ parse-json raw
                 reset! *storage-error? false
                 , &unit
               fn (message) (reset! *storage-error? true)
@@ -448,8 +456,8 @@
             reel.typed :as typed
             js-ffi.browser :as browser
             js-ffi.shared :as host
-            |@calcit/procs :refer $ to-cirru-edn extract-cirru-edn
             respo.memo :refer $ with-memo-frame
+            |@calcit/procs :refer $ extract_cirru_edn
     'app.schema $ %{} 'FileEntry
       :defs $ {}
         'FilterEdit $ %{} 'CodeEntry (:doc |)
@@ -466,7 +474,7 @@
           :schema $ quote StructDef
         'Op $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum Op (:filter app.schema/FilterEdit)
-            :states (List respo.schema/CoordKey) (Map respo.schema/CoordKey Dynamic)
+            :states (List respo.schema/CoordKey) (Map respo.schema/CoordKey app.schema/StateValue)
             :toggle Number
             :set-data $ List Bool
             :select (Option Number) Bool
@@ -478,9 +486,13 @@
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
           :examples $ []
           :schema $ quote UnionDef
+        'StateValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion StateValue Bool Number String Tag (Option StateValue) (List respo.schema/CoordKey) (Map respo.schema/CoordKey StateValue)
+          :examples $ []
+          :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map respo.schema/CoordKey Dynamic
+            :states $ Map respo.schema/CoordKey app.schema/StateValue
             :code-array $ List Bool
           :examples $ []
           :schema $ quote StructDef
@@ -498,7 +510,9 @@
           :code $ quote $ defn decode-store (raw)
             let
                 store $ decode-map-as
-                  if (struct? raw) (&struct:to-map raw) raw
+                  match (try-struct->map raw)
+                    (:some m) m
+                    (:none) raw
                   , 'app.schema/Store
               decode-map-as
                 .unwrap-or
@@ -522,7 +536,7 @@
                   (:states cursor state)
                     Op :states
                       decode-map-as cursor $ List respo.schema/CoordKey
-                      decode-map-as state $ Map respo.schema/CoordKey Dynamic
+                      decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
                   _ $ raise $ str "|Unknown Life Patterns operation: " raw
               raise $ str "|Unknown Life Patterns operation: " raw
           :examples $ []
@@ -540,16 +554,16 @@
                 (:some value) (decode-map-as value 'Bool)
                 (:none) true
           :examples $ []
-          :schema $ quote $ Fn (Map Tag V) (-> FilterState) (:generics V)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey V) (-> FilterState) (:generics V)
         'read-state-map $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-state-map (raw)
             match (nil->option raw)
               (:none) ({})
               (:some value)
-                decode-map-as value $ Map Tag Dynamic
+                decode-map-as value $ Map respo.schema/CoordKey app.schema/StateValue
           :examples $ []
           :schema $ quote $ Fn Input
-            -> $ Map Tag Dynamic
+            -> $ Map respo.schema/CoordKey StateValue
             :generics Input
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
@@ -615,11 +629,27 @@
                   fn (bit) bit
                 , 456
             :tags $ #{} :regression
+        'update-state-map $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn update-state-map (states cursor new-data)
+            match (.first cursor)
+              (:none) (.assoc states :data new-data)
+              (:some key)
+                let
+                    child $ match (.get states key)
+                      (:some existing)
+                        match existing
+                          (Map m) m
+                          _ $ {}
+                      (:none) ({})
+                  .assoc states key $ update-state-map child (.rest cursor) new-data
+          :examples $ []
+          :schema $ quote $ Fn (Map respo.schema/CoordKey schema/StateValue) (List respo.schema/CoordKey) schema/StateValue
+            -> $ Map respo.schema/CoordKey schema/StateValue
         'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor data)
-                assoc store :states $ respo.cursor/update-state-map (:states store) cursor data
+                assoc store :states $ update-state-map (:states store) cursor data
               (:filter edit)
                 let
                     states $ :states store
@@ -631,9 +661,9 @@
                       (:size size)
                         match size
                           (:some n) (assoc data :filter-size n)
-                          (:none) (assoc data :filter-size nil)
+                          (:none) (assoc data :filter-size None)
                       (:center center?) (assoc data :has-center? center?)
-                  assoc store :states $ respo.cursor/update-state-map states cursor next
+                  assoc store :states $ update-state-map states cursor next
               (:toggle index)
                 assoc store :code-array $ assoc (:code-array store) index $ not
                   .unwrap $ get (:code-array store) index
@@ -647,6 +677,28 @@
           :examples $ []
           :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store)
           :tests $ []
+            %{} 'TestEntry (:name |state-subtree-and-legacy-store)
+              :code $ quote $ let
+                  next $ updater schema/store
+                    schema/Op :states ([] :panel)
+                      {} $ :open? true
+                    , |regression 0
+                  short $ schema/decode-store $ {}
+                    :states $ {} $ :cursor ([])
+                    :code-array $ [] true false false true
+                assert=
+                  get-in
+                    decode-map-as (:states next) (Map Dynamic Dynamic)
+                    [] :panel :data :open?
+                  Result :ok true
+                assert=
+                  .none? $ &map:get (:states next) :states
+                  , true
+                assert= (:code-array next) (:code-array schema/store)
+                assert=
+                  .len $ :code-array short
+                  , 4
+              :tags $ #{} :regression
             %{} 'TestEntry (:name |typed-filter-edits-preserve-legacy-fields)
               :code $ quote $ let
                   start $ schema/decode-store $ {}
@@ -671,32 +723,10 @@
                     decode-map-as (:states sized) (Map Dynamic Dynamic)
                     [] :data :has-center?
                 assert=
-                  Result :ok $ {} (:filter-size nil) (:has-center? false) (:legacy |keep)
+                  Result :ok $ {} (:filter-size None) (:has-center? false) (:legacy |keep)
                   get-in
                     decode-map-as (:states cleared) (Map Dynamic Dynamic)
                     [] :data
-              :tags $ #{} :regression
-            %{} 'TestEntry (:name |state-subtree-and-legacy-store)
-              :code $ quote $ let
-                  next $ updater schema/store
-                    schema/Op :states ([] :panel)
-                      {} $ :open? true
-                    , |regression 0
-                  short $ schema/decode-store $ {}
-                    :states $ {} $ :cursor ([])
-                    :code-array $ [] true false false true
-                assert=
-                  get-in
-                    decode-map-as (:states next) (Map Dynamic Dynamic)
-                    [] :panel :data :open?
-                  Result :ok true
-                assert=
-                  .none? $ &map:get (:states next) :states
-                  , true
-                assert= (:code-array next) (:code-array schema/store)
-                assert=
-                  .len $ :code-array short
-                  , 4
               :tags $ #{} :regression
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
