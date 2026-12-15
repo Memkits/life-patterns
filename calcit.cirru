@@ -172,7 +172,7 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
         'comp-filter $ %{} 'CodeEntry (:doc |)
@@ -342,18 +342,16 @@
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!) (host/now-ms)
+            render-app! $ fn (t c d) (render! t c d)
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
             if ssr? $ render-app! realize-ssr!
             render-app! $ fn (t c d) (render! t c d)
-            add-watch! *reel :changes $ fn (_reel _previous)
-              render-app! $ fn (t c d) (render! t c d)
-              , &unit
             listen-devtools! |k on-control!
             browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             repeat! 60 persist-storage!
@@ -375,7 +373,7 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control) (dispatch! control)
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             when (not @*storage-error?)
@@ -386,11 +384,9 @@
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn reload! () (remove-watch! *reel :changes) (clear-cache!)
-            add-watch! *reel :changes $ fn (_reel _previous)
-              render-app! $ fn (t c d) (render! t c d)
-              , &unit
+          :code $ quote $ defn reload! () (clear-cache!)
             reset! *reel $ typed/refresh updater @*reel schema/store
+            render-app! $ fn (t c d) (render! t c d)
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -438,7 +434,7 @@
                 js/console.error "|Cannot restore stored rule; automatic writes paused:" message
                 , &unit
           :examples $ []
-          :schema $ quote $ Fn String (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi :state)
         'ssr? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def ssr?
             .some? $ respo.ffi.browser/query-selector |meta.respo-ssr
