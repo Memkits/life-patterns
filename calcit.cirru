@@ -71,7 +71,7 @@
                         {} $ :class-name css/row-middle
                         span $ {} (:inner-text rule-hex)
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn app.schema/Op $ -> Unit
                               -> Unit
                             copy! rule-hex
@@ -80,18 +80,18 @@
                         a $ {} (:inner-text |Set) (:class-name css/link)
                           :style $ {}
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn app.schema/Op $ -> Unit
                               -> Unit
                             .show prompt-plugin d! $ fn (text)
-                              hint-fn $ Fn String $ -> Unit
+                              fn-type $ Fn String $ -> Unit
                               d! $ app.schema/Op :set-data $ hex-to-rule-bits text
                               , &unit
                             , &unit
                         a $ {} (:inner-text "|View binary") (:class-name css/link)
                           :style $ {}
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn app.schema/Op $ -> Unit
                               -> Unit
                             .show alert-plugin d! $ Some rule-str
@@ -99,7 +99,7 @@
                         a $ {} (:inner-text "|Open game!") (:class-name css/link)
                           :style $ {}
                           :on-click $ fn (e d!)
-                            hint-fn $ Fn respo.schema/RespoEvent
+                            fn-type $ Fn respo.schema/RespoEvent
                               Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
                               -> Unit
                               :features :js-ffi :state
@@ -115,7 +115,7 @@
                   space-x 32
                   button $ {} (:style ui/button) (:inner-text "|Select All")
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
                         -> Unit
                         :features :js-ffi :state
@@ -123,7 +123,7 @@
                   space-x 16
                   button $ {} (:style ui/button) (:inner-text |Uncheck)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
                         -> Unit
                         :features :js-ffi :state
@@ -185,7 +185,7 @@
                   {}
                     :style $ .merge ui/center $ {} (:width 16) (:margin "|2px 4px") (:cursor :pointer)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op $ -> Unit
                         -> Unit
                       on-change None d!
@@ -206,7 +206,7 @@
                             {} $ :opacity 1
                             {}
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn app.schema/Op $ -> Unit
                             -> Unit
                           on-change (Some n) d!
@@ -216,7 +216,7 @@
                   keyed-element :center $ div
                     {}
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn app.schema/Op $ -> Unit
                           -> Unit
                         on-center (not has-center?) d!
@@ -243,7 +243,7 @@
                   :width 39
                   :height 39
                 :on-click $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn app.schema/Op (-> Unit) (:features :js-ffi :state)
                     -> Unit
                     :features :js-ffi :state
@@ -394,7 +394,6 @@
           :code $ quote $ defn render-app! (renderer)
             with-memo-frame $ fn () $ renderer mount-target (comp-container @*reel on-control!)
               fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
                 dispatch! $ schema/decode-view-op op
           :examples $ []
           :schema $ quote $ Fn
@@ -417,8 +416,8 @@
             :features :js-ffi :state
         'restore-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn restore-storage! (raw)
-            try
-              do
+            match
+              try-js $ do
                 match (try-parse-cirru-edn-as raw schema/Store)
                   (:ok store)
                     dispatch! $ schema/Op :hydrate-storage $ schema/decode-store store
@@ -430,9 +429,11 @@
                         extract $ parse-json raw
                 reset! *storage-error? false
                 , &unit
-              fn (message) (reset! *storage-error? true)
-                js/console.error "|Cannot restore stored rule; automatic writes paused:" message
-                , &unit
+              (:ok _) &unit
+              (:err message)
+                do (reset! *storage-error? true)
+                  js/console.error "|Cannot restore stored rule; automatic writes paused:" message
+                  , &unit
           :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi :state)
         'ssr? $ %{} 'CodeEntry (:doc |)
@@ -553,10 +554,7 @@
           :schema $ quote $ Fn (Map respo.schema/CoordKey V) (-> FilterState) (:generics V)
         'read-state-map $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-state-map (raw)
-            match (nil->option raw)
-              (:none) ({})
-              (:some value)
-                decode-map-as value $ Map respo.schema/CoordKey app.schema/StateValue
+            decode-map-as raw $ Map respo.schema/CoordKey app.schema/StateValue
           :examples $ []
           :schema $ quote $ Fn Input
             -> $ Map respo.schema/CoordKey StateValue
@@ -575,7 +573,6 @@
         'count-bits $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn count-bits (n)
             .foldl (range 9) 0 $ fn (total index)
-              hint-fn $ Fn Number Number $ -> Number
               + total $ bit-and 1 $ bit-shr n index
           :examples $ []
           :schema $ quote $ Fn Number (-> Number)
@@ -682,11 +679,23 @@
                   short $ schema/decode-store $ {}
                     :states $ {} $ :cursor ([])
                     :code-array $ [] true false false true
-                assert=
-                  get-in
-                    decode-map-as (:states next) (Map Dynamic Dynamic)
-                    [] :panel :data :open?
-                  Result :ok true
+                  m $ decode-map-as (:states next) (Map Dynamic Dynamic)
+                  open-res $ match (&map:get m :panel)
+                    (:none) (Result :err |missing)
+                    (:some p)
+                      match
+                        &map:get
+                          decode-map-as p $ Map Tag Dynamic
+                          , :data
+                        (:none) (Result :err |missing)
+                        (:some d)
+                          match
+                            &map:get
+                              decode-map-as d $ Map Tag Dynamic
+                              , :open?
+                            (:none) (Result :err |missing)
+                            (:some v) (Result :ok v)
+                assert= open-res $ Result :ok true
                 assert=
                   .none? $ &map:get (:states next) :states
                   , true
@@ -710,19 +719,34 @@
                   cleared $ updater centered
                     schema/Op :filter $ schema/FilterEdit :size None
                     , |regression 0
-                assert= (Result :ok 4)
-                  get-in
-                    decode-map-as (:states sized) (Map Dynamic Dynamic)
-                    [] :data :filter-size
-                assert= (Result :ok true)
-                  get-in
-                    decode-map-as (:states sized) (Map Dynamic Dynamic)
-                    [] :data :has-center?
+                  sized-m $ decode-map-as (:states sized) (Map Dynamic Dynamic)
+                  cleared-m $ decode-map-as (:states cleared) (Map Dynamic Dynamic)
+                  size-res $ match (&map:get sized-m :data)
+                    (:none) (Result :err |missing)
+                    (:some d)
+                      match
+                        &map:get
+                          decode-map-as d $ Map Tag Dynamic
+                          , :filter-size
+                        (:none) (Result :err |missing)
+                        (:some v) (Result :ok v)
+                  center-res $ match (&map:get sized-m :data)
+                    (:none) (Result :err |missing)
+                    (:some d)
+                      match
+                        &map:get
+                          decode-map-as d $ Map Tag Dynamic
+                          , :has-center?
+                        (:none) (Result :err |missing)
+                        (:some v) (Result :ok v)
+                  data-res $ match (&map:get cleared-m :data)
+                    (:none) (Result :err |missing)
+                    (:some v) (Result :ok v)
+                assert= (Result :ok 4) size-res
+                assert= (Result :ok true) center-res
                 assert=
                   Result :ok $ {} (:filter-size None) (:has-center? false) (:legacy |keep)
-                  get-in
-                    decode-map-as (:states cleared) (Map Dynamic Dynamic)
-                    [] :data
+                  , data-res
               :tags $ #{} :regression
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
