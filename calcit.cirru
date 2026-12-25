@@ -3,40 +3,35 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |alerts.calcit/ |js-ffi/
+    {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'alert-state-op $ %{} 'CodeEntry (:doc |)
+        'alert-state-op $ %{} 'CodeEntry
           :code $ quote $ defn alert-state-op (cursor state)
             app.schema/Op :states cursor $ decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> app.schema/Op) (:open :decode)
-        'base-rule $ %{} 'CodeEntry (:doc |)
+        'base-rule $ %{} 'CodeEntry
           :code $ quote $ def base-rule
             repeat (pow 2 9) 0
-          :examples $ []
           :schema $ quote $ List Number
-        'binary-to-hex-text $ %{} 'CodeEntry (:doc |)
+        'binary-to-hex-text $ %{} 'CodeEntry
           :code $ quote $ defn binary-to-hex-text (text)
             let
                 convert $ js-cast binary_to_hex $ Fn String (-> String) (:features :js-ffi)
               convert text
-          :examples $ []
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
-        'calc-code-idx $ %{} 'CodeEntry (:doc |)
+        'calc-code-idx $ %{} 'CodeEntry
           :code $ quote $ defn calc-code-idx (xs)
             assert "|size of rule is 9" $ = 9 $ .len xs
             -> xs
               map-indexed $ fn (idx bit)
                 * bit $ pow 2 $ - 8 idx
               .foldl 0 &+
-          :examples $ []
           :schema $ quote $ Fn (List Number) (-> Number)
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
@@ -170,12 +165,11 @@
                 if dev?
                   Some $ comp-inspect |Store store $ {} (:bottom 0)
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
-        'comp-filter $ %{} 'CodeEntry (:doc |)
+        'comp-filter $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-filter (filter-size has-center? on-change on-center)
             keyed->
               {} $ :style $ .merge ui/row-middle
@@ -224,7 +218,6 @@
                         :color $ if has-center? (hsl 0 0 0) (hsl 0 0 70)
                         :cursor :pointer
                     <> |has-center?
-          :examples $ []
           :schema $ quote $ Fn (Option Number) Bool
             Fn (Option Number)
               Fn app.schema/Op $ -> Unit
@@ -233,7 +226,7 @@
               Fn app.schema/Op $ -> Unit
               -> Unit
             -> respo.schema/Component
-        'comp-rule-card $ %{} 'CodeEntry (:doc |)
+        'comp-rule-card $ %{} 'CodeEntry
           :code $ quote $ defn comp-rule-card (idx result)
             div
               {}
@@ -260,83 +253,71 @@
                           hsl 0 0 90
                         :opacity $ if result 1 0.2
                         :cursor :pointer
-          :examples $ []
           :schema $ quote $ Fn Number Bool (-> respo.schema/Element)
-        'encode-rules $ %{} 'CodeEntry (:doc |)
+        'encode-rules $ %{} 'CodeEntry
           :code $ quote $ defn encode-rules (codes)
             -> codes
               map $ fn (x) (if x |1 |0)
               join-string |
-          :examples $ []
           :schema $ quote $ Fn (List Bool) (-> String)
-        'hex-to-rule-bits $ %{} 'CodeEntry (:doc |)
+        'hex-to-rule-bits $ %{} 'CodeEntry
           :code $ quote $ defn hex-to-rule-bits (text)
             let
                 convert $ js-cast hex_to_binary $ Fn String (-> String) (:features :js-ffi)
               -> (convert text) (.split |)
                 .map $ fn (digit) (= digit |1)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ List Bool
             :features :js-ffi
-        'open-game! $ %{} 'CodeEntry (:doc |)
+        'open-game! $ %{} 'CodeEntry
           :code $ quote $ defn open-game! (rule-hex)
             js-ffi.browser/window-open $ str |https://webgpu.art/fungi?rule= rule-hex
             , &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
-        'style-binary-preview $ %{} 'CodeEntry (:doc |)
+        'style-binary-preview $ %{} 'CodeEntry
           :code $ quote $ defstyle style-binary-preview
             {} $ |& $ {} (:word-break :break-all) (:max-width |400px) (:display :inline-block) (:line-height 20)
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require (respo-ui.core :as ui) (respo-ui.css :as css)
-            respo.util.format :refer $ hsl
-            respo.css :refer $ defstyle
-            respo.core :refer $ defcomp defeffect <> >> div button textarea span input a keyed-> keyed-element keyed-component
-            respo.comp.space :refer $ space-x space-y
-            reel.comp.reel :refer $ comp-typed-reel
-            app.config :refer $ dev?
-            respo.comp.inspect :refer $ comp-inspect
-            app.updater :refer $ count-bits
-            app.util :refer $ copy! highlight-node!
-            respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
-            |../lib/hex.mjs :refer $ binary_to_hex hex_to_binary
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require (respo-ui.core :as ui) (respo-ui.css :as css)
+          respo.util.format :refer $ hsl
+          respo.css :refer $ defstyle
+          respo.core :refer $ defcomp defeffect <> >> div button textarea span input a keyed-> keyed-element keyed-component
+          respo.comp.space :refer $ space-x space-y
+          reel.comp.reel :refer $ comp-typed-reel
+          app.config :refer $ dev?
+          respo.comp.inspect :refer $ comp-inspect
+          app.updater :refer $ count-bits
+          app.util :refer $ copy! highlight-node!
+          respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
+          |../lib/hex.mjs :refer $ binary_to_hex hex_to_binary
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev? true
-          :examples $ []
           :schema $ quote Bool
-        'rule0 $ %{} 'CodeEntry (:doc |)
+        'rule0 $ %{} 'CodeEntry
           :code $ quote $ def rule0 (get-env |rule)
-          :examples $ []
           :schema $ quote $ Option String
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:title "|Life pattern") (:icon |http://cdn.tiye.me/logo/mvc-works.png) (:storage-key |life-patterns)
-          :examples $ []
           :schema $ quote $ Map Tag String
-        'skip-storage? $ %{} 'CodeEntry (:doc |)
+        'skip-storage? $ %{} 'CodeEntry
           :code $ quote $ def skip-storage?
             .some? $ get-env |skip-storage
-          :examples $ []
           :schema $ quote Bool
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref (typed/State schema/Op schema/Store)
-        '*storage-error? $ %{} 'CodeEntry (:doc |)
+        '*storage-error? $ %{} 'CodeEntry
           :code $ quote $ defref *storage-error? false
-          :examples $ []
           :schema $ quote $ Ref Bool
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
@@ -344,9 +325,8 @@
                 typed/record-op updater @*reel action (generate-id!) (host/now-ms)
             render-app! $ fn (t c d) (render! t c d)
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
@@ -363,39 +343,33 @@
             when (.some? config/rule0)
               dispatch! $ schema/Op :set-data $ app.comp.container/hex-to-rule-bits (.unwrap config/rule0)
             println "|App started."
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target
             .unwrap $ respo.ffi.browser/query-selector |.app
-          :examples $ []
           :schema $ quote respo.dom/DomElement
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch! control)
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             when (not @*storage-error?)
               browser/storage-set!
                 .unwrap-or (get config/site :storage-key) |life-patterns
                 format-cirru-edn $ :store @*reel
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! () (clear-cache!)
             reset! *reel $ typed/refresh updater @*reel schema/store
             render-app! $ fn (t c d) (render! t c d)
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! (renderer)
             with-memo-frame $ fn () $ renderer mount-target (comp-container @*reel on-control!)
               fn (op)
                 dispatch! $ schema/decode-view-op op
-          :examples $ []
           :schema $ quote $ Fn
             Fn respo.dom/DomElement respo.schema/Component
               Fn schema/Op (-> Unit) (:features :io :state)
@@ -403,18 +377,17 @@
               :features :io :js-ffi :state
             -> Unit
             :features :io :js-ffi :state
-        'repeat! $ %{} 'CodeEntry (:doc |)
+        'repeat! $ %{} 'CodeEntry
           :code $ quote $ defn repeat! (duration cb)
             browser/set-timeout!
               fn () (cb) (repeat! duration cb)
               * 1000 duration
             , &unit
-          :examples $ []
           :schema $ quote $ Fn Number
             Fn (-> Unit) (:features :state)
             -> Unit
             :features :js-ffi :state
-        'restore-storage! $ %{} 'CodeEntry (:doc |)
+        'restore-storage! $ %{} 'CodeEntry
           :code $ quote $ defn restore-storage! (raw)
             match
               try-js $ do
@@ -434,42 +407,37 @@
                 do (reset! *storage-error? true)
                   js/console.error "|Cannot restore stored rule; automatic writes paused:" message
                   , &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :io :js-ffi :state)
-        'ssr? $ %{} 'CodeEntry (:doc |)
+        'ssr? $ %{} 'CodeEntry
           :code $ quote $ def ssr?
             .some? $ respo.ffi.browser/query-selector |meta.respo-ssr
-          :examples $ []
           :schema $ quote Bool
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render! clear-cache! realize-ssr!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            reel.util :refer $ listen-devtools!
-            app.config :as config
-            reel.typed :as typed
-            js-ffi.browser :as browser
-            js-ffi.shared :as host
-            respo.memo :refer $ with-memo-frame
-            |@calcit/procs :refer $ extract_cirru_edn
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render! clear-cache! realize-ssr!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          reel.util :refer $ listen-devtools!
+          app.config :as config
+          reel.typed :as typed
+          js-ffi.browser :as browser
+          js-ffi.shared :as host
+          respo.memo :refer $ with-memo-frame
+          |@calcit/procs :refer $ extract_cirru_edn
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'FilterEdit $ %{} 'CodeEntry (:doc |)
+        'FilterEdit $ %{} 'CodeEntry
           :code $ quote $ defenum FilterEdit
             :size $ Option Number
             :center Bool
-          :examples $ []
           :schema $ quote EnumDef
-        'FilterState $ %{} 'CodeEntry (:doc |)
+        'FilterState $ %{} 'CodeEntry
           :code $ quote $ defstruct FilterState
             :filter-size $ Option Number
             :has-center? Bool
-          :examples $ []
           :schema $ quote StructDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op (:filter app.schema/FilterEdit)
             :states (List respo.schema/CoordKey) (Map respo.schema/CoordKey app.schema/StateValue)
             :toggle Number
@@ -477,33 +445,28 @@
             :select (Option Number) Bool
             :unselect (Option Number) Bool
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'ResolvedOp $ %{} 'CodeEntry (:doc |)
+        'ResolvedOp $ %{} 'CodeEntry
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
-          :examples $ []
           :schema $ quote UnionDef
-        'StateValue $ %{} 'CodeEntry (:doc |)
+        'StateValue $ %{} 'CodeEntry
           :code $ quote $ defunion StateValue Bool Number String Tag (Option StateValue) (List respo.schema/CoordKey) (Map respo.schema/CoordKey StateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey app.schema/StateValue
             :code-array $ List Bool
-          :examples $ []
           :schema $ quote StructDef
-        'checked-codes $ %{} 'CodeEntry (:doc |)
+        'checked-codes $ %{} 'CodeEntry
           :code $ quote $ defn checked-codes (codes)
             if
               and
                 > (.len codes) 0
                 integer? $ / (.len codes) 4
               , codes $ raise "|Rule data must contain a nonempty multiple of four Boolean bits"
-          :examples $ []
           :schema $ quote $ Fn (List Bool)
             -> $ List Bool
-        'decode-store $ %{} 'CodeEntry (:doc |)
+        'decode-store $ %{} 'CodeEntry
           :code $ quote $ defn decode-store (raw)
             let
                 store $ decode-map-as
@@ -520,7 +483,6 @@
                 &map:get (:states store) :data
                 {}
               assoc store :code-array $ checked-codes $ :code-array store
-          :examples $ []
           :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
         'decode-view-op $ %{} 'CodeEntry
           :doc "|Alerts 0.14.3 can still emit anonymous :states from close callbacks."
@@ -536,9 +498,8 @@
                       decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
                   _ $ raise $ str "|Unknown Life Patterns operation: " raw
               raise $ str "|Unknown Life Patterns operation: " raw
-          :examples $ []
           :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
-        'read-filter $ %{} 'CodeEntry (:doc |)
+        'read-filter $ %{} 'CodeEntry
           :code $ quote $ defn read-filter (raw)
             FilterState :filter-size
               match (get raw :filter-size)
@@ -550,31 +511,27 @@
               , :has-center? $ match (get raw :has-center?)
                 (:some value) (decode-map-as value 'Bool)
                 (:none) true
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey V) (-> FilterState) (:generics V)
-        'read-state-map $ %{} 'CodeEntry (:doc |)
+        'read-state-map $ %{} 'CodeEntry
           :code $ quote $ defn read-state-map (raw)
             decode-map-as raw $ Map respo.schema/CoordKey app.schema/StateValue
-          :examples $ []
           :schema $ quote $ Fn Input
             -> $ Map respo.schema/CoordKey StateValue
             :generics Input
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :states
               {} $ :cursor $ []
               , :code-array $ repeat false $ pow 2 9
-          :examples $ []
           :schema $ quote Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
       :defs $ {}
-        'count-bits $ %{} 'CodeEntry (:doc |)
+        'count-bits $ %{} 'CodeEntry
           :code $ quote $ defn count-bits (n)
             .foldl (range 9) 0 $ fn (total index)
               + total $ bit-and 1 $ bit-shr n index
-          :examples $ []
           :schema $ quote $ Fn Number (-> Number)
           :tests $ [] $ %{} 'TestEntry (:name |nine-bit-populations)
             :code $ quote $ do
@@ -587,7 +544,7 @@
                   , 0 +
                 , 2304
             :tags $ #{} :regression
-        'update-selection $ %{} 'CodeEntry (:doc |)
+        'update-selection $ %{} 'CodeEntry
           :code $ quote $ defn update-selection (codes size center? selected?)
             if (.none? size)
               repeat selected? $ pow 2 9
@@ -597,7 +554,6 @@
                     = (.unwrap size) (count-bits index)
                     = center? $ = 1 $ bit-and 1 (bit-shr index 4)
                   , selected? value
-          :examples $ []
           :schema $ quote $ Fn (List Bool) (Option Number) Bool Bool
             -> $ List Bool
           :tests $ [] $ %{} 'TestEntry (:name |all-and-center-selection)
@@ -622,7 +578,7 @@
                   fn (bit) bit
                 , 456
             :tags $ #{} :regression
-        'update-state-map $ %{} 'CodeEntry (:doc |)
+        'update-state-map $ %{} 'CodeEntry
           :code $ quote $ defn update-state-map (states cursor new-data)
             match (.first cursor)
               (:none) (.assoc states :data new-data)
@@ -635,10 +591,9 @@
                           _ $ {}
                       (:none) ({})
                   .assoc states key $ update-state-map child (.rest cursor) new-data
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey schema/StateValue) (List respo.schema/CoordKey) schema/StateValue
             -> $ Map respo.schema/CoordKey schema/StateValue
-        'updater $ %{} 'CodeEntry (:doc |)
+        'updater $ %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor data)
@@ -667,7 +622,6 @@
               (:unselect size center?)
                 assoc store :code-array $ update-selection (:code-array store) size center? false
               (:hydrate-storage raw) raw
-          :examples $ []
           :schema $ quote $ Fn schema/Store schema/Op String Number (-> schema/Store)
           :tests $ []
             %{} 'TestEntry (:name |state-subtree-and-legacy-store)
@@ -748,31 +702,27 @@
                   Result :ok $ {} (:filter-size None) (:has-center? false) (:legacy |keep)
                   , data-res
               :tags $ #{} :regression
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require $ app.schema :as schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require (app.schema :as schema)
     'app.util $ %{} 'FileEntry
       :defs $ {}
-        'RangeHost $ %{} 'CodeEntry (:doc |)
+        'RangeHost $ %{} 'CodeEntry
           :code $ quote $ deftrait RangeHost
             .select-node! $ Fn app.util/RangeHost js-ffi.browser/DomElementHost $ -> Unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :select-node! |selectNode
           :schema $ quote Trait
-        'SelectionHost $ %{} 'CodeEntry (:doc |)
+        'SelectionHost $ %{} 'CodeEntry
           :code $ quote $ deftrait SelectionHost
             .remove-all-ranges! $ Fn app.util/SelectionHost $ -> Unit
             .add-range! $ Fn app.util/SelectionHost app.util/RangeHost $ -> Unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} (:add-range! |addRange) (:remove-all-ranges! |removeAllRanges)
           :schema $ quote Trait
-        'copy! $ %{} 'CodeEntry (:doc |)
+        'copy! $ %{} 'CodeEntry
           :code $ quote $ defn copy! (content) (browser/clipboard-write-text! content) &unit
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
-        'highlight-node! $ %{} 'CodeEntry (:doc |)
+        'highlight-node! $ %{} 'CodeEntry
           :code $ quote $ defn highlight-node! (event)
             if-let
               target $ browser/event-target-element $ browser/event-host (:event event)
@@ -787,8 +737,6 @@
                     .add-range! selected selected-range
                 , &unit
               , &unit
-          :examples $ []
           :schema $ quote $ Fn respo.schema/RespoEvent (-> Unit) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.util
-          :require $ js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.util $ :require (js-ffi.browser :as browser)

@@ -6,6 +6,8 @@ Life patterns
 
 Demo http://repo.memkits.org/life-patterns/
 
+源码在线浏览：<a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Memkits/life-patterns" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>
+
 ### Usages
 
 Use formal Calcit/procs **0.61.0**, Node.js 24 and Yarn 4.18.0 with `calcit.cirru`
