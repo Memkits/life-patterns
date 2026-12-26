@@ -391,15 +391,10 @@
           :code $ quote $ defn restore-storage! (raw)
             match
               try-js $ do
-                match (try-parse-cirru-edn-as raw schema/Store)
+                match (schema/parse-stored-store raw)
                   (:ok store)
-                    dispatch! $ schema/Op :hydrate-storage $ schema/decode-store store
-                  (:err _)
-                    let
-                        parse-json $ js-cast js/JSON.parse $ Fn String (-> JsObject) (:features :js-ffi)
-                        extract $ js-cast extract_cirru_edn $ Fn JsObject (-> JsObject) (:features :js-ffi)
-                      dispatch! $ schema/Op :hydrate-storage $ schema/decode-store
-                        extract $ parse-json raw
+                    dispatch! $ schema/Op :hydrate-storage store
+                  (:err err) (raise err)
                 reset! *storage-error? false
                 , &unit
               (:ok _) &unit
@@ -424,7 +419,6 @@
           js-ffi.browser :as browser
           js-ffi.shared :as host
           respo.memo :refer $ with-memo-frame
-          |@calcit/procs :refer $ extract_cirru_edn
     'app.schema $ %{} 'FileEntry
       :defs $ {}
         'FilterEdit $ %{} 'CodeEntry
@@ -499,6 +493,78 @@
                   _ $ raise $ str "|Unknown Life Patterns operation: " raw
               raise $ str "|Unknown Life Patterns operation: " raw
           :schema $ quote $ Fn Input (-> Op) (:generics Input) (:open :decode)
+        'json->cirru-node $ %{} 'CodeEntry
+          :code $ quote $ defn json->cirru-node (v)
+            match v
+              (:string s)
+                if (= s |nil)
+                  Result :ok $ assert-type ([] |%:: |'Option |'none) CirruNode
+                  Result :ok $ assert-type s CirruNode
+              (:array xs)
+                let
+                    init $ Result :ok $ assert-type ([]) (List CirruNode)
+                    collected $ foldl xs init $ fn (acc item)
+                      fn-type $ Fn
+                        Result (List CirruNode) String
+                        , JsonValue $ ->
+                          Result (List CirruNode) String
+                      match acc
+                        (:err err) (Result :err err)
+                        (:ok items)
+                          match (json->cirru-node item)
+                            (:ok child)
+                              Result :ok $ conj items child
+                            (:err err) (Result :err err)
+                  match collected
+                    (:ok items)
+                      Result :ok $ assert-type items CirruNode
+                    (:err err) (Result :err err)
+              _ $ Result :err "|Expected legacy JSON Cirru syntax array or string leaf"
+          :schema $ quote $ Fn JsonValue
+            -> $ Result CirruNode String
+        'parse-stored-store $ %{} 'CodeEntry
+          :code $ quote $ defn parse-stored-store (raw)
+            match (try-parse-cirru-edn-as raw Store)
+              (:ok parsed)
+                Result :ok $ decode-store parsed
+              (:err first-err)
+                match (json:parse raw)
+                  (:err _) (Result :err first-err)
+                  (:ok json-val)
+                    match (json->cirru-node json-val)
+                      (:err err) (Result :err err)
+                      (:ok root)
+                        let
+                            cirru-text $ match root
+                              (List _)
+                                format-cirru $ [] root
+                              (String leaf)
+                                format-cirru $ [] $ [] (assert-type |do CirruNode) (assert-type leaf CirruNode)
+                          match (try-parse-cirru-edn-as cirru-text Store)
+                            (:ok parsed)
+                              Result :ok $ decode-store parsed
+                            (:err err) (Result :err err)
+          :schema $ quote $ Fn String
+            -> $ Result Store String
+          :tests $ [] $ %{} 'TestEntry (:name |cirru-edn-and-legacy-json-cirru)
+            :code $ quote $ let
+                short-bits $ [] true false false true
+                expected-short $ decode-store $ {}
+                  :states $ {} $ :cursor ([])
+                  :code-array short-bits
+                legacy-json "|[\"{}\",[\":states\",[\"{}\",[\":cursor\",[\"[]\"]],[\":data\",[\"{}\",[\":filter-size\",\"nil\"],[\":has-center?\",\"true\"]]]]],[\":code-array\",[\"[]\",\"true\",\"false\",\"false\",\"true\"]]]"
+                legacy-expected $ decode-store $ {}
+                  :states $ {}
+                    :cursor $ []
+                    :data $ {} (:filter-size None) (:has-center? true)
+                  :code-array short-bits
+              assert= (Result :ok store)
+                parse-stored-store $ format-cirru-edn store
+              assert= (Result :ok expected-short)
+                parse-stored-store "|{} (:states ({} (:cursor ([])))) (:code-array ([] true false false true))"
+              assert= (Result :ok legacy-expected) (parse-stored-store legacy-json)
+              assert= true $ .err? $ parse-stored-store |not-a-valid-store
+            :tags $ #{} :regression
         'read-filter $ %{} 'CodeEntry
           :code $ quote $ defn read-filter (raw)
             FilterState :filter-size
