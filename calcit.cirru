@@ -9,10 +9,6 @@
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'alert-state-op $ %{} 'CodeEntry
-          :code $ quote $ defn alert-state-op (cursor state)
-            app.schema/Op :states cursor $ decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
-          :schema $ quote $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> app.schema/Op) (:open :decode)
         'base-rule $ %{} 'CodeEntry
           :code $ quote $ def base-rule
             repeat (pow 2 9) 0
@@ -35,20 +31,20 @@
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
-                states $ :states store
-                state $ app.schema/read-state-map $ .unwrap-or (&map:get states :data) ({})
+                states-raw $ :states store
+                states $ bind-states-value-op states-raw $ fn (cursor next-state)
+                  app.schema/Op :states cursor $ decode-map-as next-state $ Map respo.schema/CoordKey app.schema/StateValue
+                state $ app.schema/read-state-map $ .unwrap-or (&map:get states-raw :data) ({})
                 filter-size-raw $ app.schema/read-filter state
                 filter-size $ :filter-size filter-size-raw
                 has-center? $ :has-center? filter-size-raw
                 code-array $ :code-array store
-                alert-plugin $ use-alert-with (>> states :alert)
+                alert-plugin $ use-alert (>> states :alert)
                   {} (:text nil)
                     :card-class $ str-spaced css/font-code style-binary-preview
-                  , alert-state-op
-                prompt-plugin $ use-prompt-with (>> states :prompt)
+                prompt-plugin $ use-prompt (>> states :prompt)
                   {} (:text "|Paste hex code here") (:multiline? true)
                     :input-style $ {} $ :font-family ui/font-code
-                  , alert-state-op
               div
                 {} $ :class-name $ str-spaced css/global css/fullscreen css/column
                 div
@@ -157,8 +153,8 @@
                         let
                             v $ .unwrap $ nth code-array idx
                           keyed-element idx $ comp-rule-card idx v
-                .render alert-plugin
-                .render prompt-plugin
+                .ui alert-plugin
+                .ui prompt-plugin
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control
                   , None
@@ -289,8 +285,9 @@
           respo.comp.inspect :refer $ comp-inspect
           app.updater :refer $ count-bits
           app.util :refer $ copy! highlight-node!
-          respo-alerts.core :refer $ use-alert-with use-prompt-with use-confirm
           |../lib/hex.mjs :refer $ binary_to_hex hex_to_binary
+          respo.hooks :refer $ bind-states-value-op
+          respo-alerts.core :refer $ use-alert use-prompt
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry
