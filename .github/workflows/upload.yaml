@@ -22,7 +22,7 @@ jobs:
         persist-credentials: false
 
     - name: Set up Node.js
-      uses: actions/setup-node@v6.5.0
+      uses: actions/setup-node@v7.2.0
       with:
         node-version: 24
         package-manager-cache: false
@@ -86,7 +86,7 @@ jobs:
 
     - name: Retain tested preview
       if: github.event_name == 'pull_request'
-      uses: actions/upload-artifact@v7.0.0
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: life-patterns-preview
         path: dist/
@@ -115,7 +115,7 @@ jobs:
 
     - name: Upload and verify static assets on COS
       if: steps.cos-credentials.outputs.available == 'true'
-      uses: worktools/cos-upload-action@v1.2.0
+      uses: worktools/cos-upload-action@v1.3.0
       with:
         source-dir: dist
         bucket: ${{ secrets.COS_BUCKET }}
