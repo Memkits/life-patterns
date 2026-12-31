@@ -222,6 +222,7 @@
               Fn app.schema/Op $ -> Unit
               -> Unit
             -> respo.schema/Component
+            :features :io :state
         'comp-rule-card $ %{} 'CodeEntry
           :code $ quote $ defn comp-rule-card (idx result)
             div
