@@ -250,7 +250,7 @@
                           hsl 0 0 90
                         :opacity $ if result 1 0.2
                         :cursor :pointer
-          :schema $ quote $ Fn Number Bool (-> respo.schema/Element)
+          :schema $ quote $ Fn Number Bool (-> respo.schema/Element) (:features :io)
         'encode-rules $ %{} 'CodeEntry
           :code $ quote $ defn encode-rules (codes)
             -> codes
